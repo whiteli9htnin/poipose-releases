@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Poipose">
+<meta name="theme-color" content="#06070a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Poipose</title>
+<style>
+:root{
+  --bg:#06070a;--text:#f2f4f7;--mute:#8d939d;--acc:#f2c46d;--acc2:#ffe0a3;--ok:#4cd98a;--bad:#ff6b6b;
+  --line:rgba(255,255,255,.09);--r:22px;--ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:clip;margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 108px);max-width:560px;margin:0 auto;min-height:100vh;background:transparent}
+.ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.ambient i{position:absolute;width:75vmax;height:75vmax;border-radius:50%;filter:blur(90px);opacity:.28;transition:background 2s var(--ease)}
+.ambient i:nth-child(1){left:-32vmax;top:-38vmax;background:#123a4a}
+.ambient i:nth-child(2){right:-40vmax;top:10vmax;opacity:.18;background:#1d2f52}
+.ambient i:nth-child(3){left:-12vmax;bottom:-50vmax;opacity:.16;background:#3a3220}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 1px rgba(255,255,255,.04),0 12px 32px rgba(0,0,0,.3)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-size:30px;font-weight:650;letter-spacing:-.02em;margin:18px 2px 12px}
+h2{font-size:14px;font-weight:600;color:var(--mute);margin:22px 4px 10px}
+button{font:inherit;color:inherit;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer;transition:transform .14s var(--ease),background .25s,border-color .25s,color .25s,box-shadow .25s}
+button:active{transform:scale(.96)}
+input,select,textarea{font:inherit;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;transition:border-color .2s,background .2s;width:100%}
+textarea{resize:none;min-height:84px}
+input:focus,select:focus,textarea:focus{border-color:rgba(242,196,109,.55);background:rgba(255,255,255,.09)}
+select option{background:#15171c;color:var(--text)}
+.card{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+.mute{color:var(--mute);font-size:13px}
+.primary{background:var(--acc);color:#2b1d02;border-color:transparent;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 20px rgba(242,196,109,.22)}
+.primary:disabled{opacity:.5;box-shadow:none}
+.wide{width:100%;padding:14px;border-radius:18px;font-size:16px}
+.iconbtn{background:none;border:none;padding:8px;color:var(--mute);display:inline-grid;place-items:center;border-radius:12px}
+.link{background:none;border:none;padding:4px 2px;color:var(--mute);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+[hidden]{display:none!important}
+
+/* pages + tab bar */
+.page{display:none}.page.act{display:block;animation:pin .34s var(--ease)}
+@keyframes pin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(420px,calc(100% - 28px));display:flex;padding:6px;border-radius:30px;z-index:6}
+.tabs button{flex:1;background:none;border:none;color:var(--mute);font-size:11px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:24px;transition:color .3s,background .3s}
+.tabs button.act{color:var(--text);background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.tabs button.act svg{color:var(--acc)}
+body.onb .tabs{display:none}
+
+/* top */
+.top{display:flex;align-items:center;gap:8px;margin:6px 2px 0}
+.hello{font-size:22px;font-weight:650;letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.pill svg{width:15px;height:15px;color:var(--acc)}
+
+/* pal scene */
+.scene{position:relative;margin:12px -4px 0;height:300px;border-radius:28px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 40px rgba(0,0,0,.35)}
+.sky{position:absolute;inset:0;transition:background 2s}
+.scene[data-tod=dawn] .sky{background:linear-gradient(180deg,#2b2440 0%,#6b4a5a 38%,#1a4a5c 62%,#0b2a3a 100%)}
+.scene[data-tod=day] .sky{background:linear-gradient(180deg,#244a6a 0%,#3f7896 40%,#1b5a72 62%,#0b3346 100%)}
+.scene[data-tod=dusk] .sky{background:linear-gradient(180deg,#1c1f3c 0%,#5a3a52 36%,#173f55 62%,#08243a 100%)}
+.scene[data-tod=night] .sky{background:linear-gradient(180deg,#05070f 0%,#0b1226 40%,#0a2233 62%,#041522 100%)}
+.stars{position:absolute;inset:0 0 45% 0;opacity:0;transition:opacity 2s}
+.scene[data-tod=night] .stars{opacity:1}
+.stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+.orb{position:absolute;width:38px;height:38px;border-radius:50%;right:34px;top:30px;transition:all 2s}
+.scene[data-tod=day] .orb{background:#ffe7a8;box-shadow:0 0 40px #ffd77a}
+.scene[data-tod=dawn] .orb,.scene[data-tod=dusk] .orb{background:#ffc38a;box-shadow:0 0 40px #ff9f6a;top:70px}
+.scene[data-tod=night] .orb{background:#e8ecf5;box-shadow:0 0 30px rgba(220,230,255,.6);width:30px;height:30px}
+.waves{position:absolute;left:-10%;width:120%;top:56%;height:20px;opacity:.5}
+.waves path{fill:none;stroke:rgba(255,255,255,.35);stroke-width:1.5}
+.waves.w2{top:60%;opacity:.25;animation:drift 9s ease-in-out infinite alternate}
+.waves.w1{animation:drift 7s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translateX(4%)}}
+.bubbles i{position:absolute;bottom:-12px;width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,.45);animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-190px) translateX(10px);opacity:0}}
+.pal{position:absolute;left:50%;bottom:18px;width:190px;height:190px;transform:translateX(-50%);cursor:pointer}
+.pal svg{width:100%;height:100%;overflow:visible}
+.pal .bob{animation:bob 3.4s ease-in-out infinite;transform-origin:100px 150px}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.pal.sleepy .bob{animation-duration:6s}
+.pal.hop .bob{animation:hop .7s var(--ease)}
+@keyframes hop{30%{transform:translateY(-34px) scale(1.04,.96)}60%{transform:translateY(0) scale(.97,1.03)}}
+.eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.egg .bob{animation:wob 2.8s ease-in-out infinite;transform-origin:100px 170px}
+@keyframes wob{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}95%{transform:rotate(-3deg)}}
+.zz{position:absolute;left:62%;top:22%;color:rgba(255,255,255,.7);font-size:14px;font-weight:600;letter-spacing:.1em;animation:zz 3s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translateY(8px)}50%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.say{position:absolute;left:14px;right:14px;top:14px;padding:11px 14px;border-radius:18px;font-size:14.5px;line-height:1.35;animation:pin .4s var(--ease)}
+.say b{color:var(--acc2);font-weight:600}
+.namebar{display:flex;align-items:center;gap:8px;margin:10px 4px 0}
+.namebar b{font-size:17px}
+.xpbar{flex:1;height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .8s var(--ease);box-shadow:0 0 10px rgba(242,196,109,.5)}
+
+/* mood */
+.moods{display:flex;gap:6px}
+.moods button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:16px;color:var(--mute);font-size:11px;background:rgba(255,255,255,.04)}
+.moods button svg{width:30px;height:30px}
+.moods button.on{color:var(--text);background:rgba(242,196,109,.12);border-color:rgba(242,196,109,.5)}
+.moods button.on svg{color:var(--acc)}
+
+/* sparks */
+.sparks{display:flex;flex-direction:column;gap:8px}
+.spark{display:flex;align-items:center;gap:12px;padding:13px 12px 13px 14px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line);position:relative;transition:all .3s var(--ease)}
+.spark .tx{flex:1;min-width:0}
+.spark .tx b{display:block;font-weight:550;font-size:15px}
+.spark .tx small{color:var(--mute);font-size:12px}
+.chk{width:34px;height:34px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none;border:1.5px solid rgba(255,255,255,.28);background:none;color:transparent}
+.chk svg{width:18px;height:18px}
+.spark.done{background:rgba(242,196,109,.08);border-color:rgba(242,196,109,.3)}
+.spark.done .tx b{color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.3)}
+.spark.done .chk{background:var(--acc);border-color:var(--acc);color:#2b1d02;box-shadow:0 0 16px rgba(242,196,109,.45)}
+.swap{color:var(--mute)}
+.burst{position:fixed;pointer-events:none;z-index:50}
+.burst svg{position:absolute;width:16px;height:16px;color:var(--acc);left:-8px;top:-8px;animation:fly .8s var(--ease) forwards}
+@keyframes fly{from{transform:translate(0,0) scale(.4) rotate(0);opacity:1}to{transform:translate(var(--x),var(--y)) scale(1) rotate(160deg);opacity:0}}
+
+/* phone down */
+.pdbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px;border-radius:22px;margin-top:10px}
+.pdbtn .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(242,196,109,.14);color:var(--acc);flex:none}
+.overlay{position:fixed;inset:0;z-index:30;background:rgba(4,6,10,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 24px);text-align:center;animation:fade .35s var(--ease)}
+@keyframes fade{from{opacity:0}}
+.overlay .big{font-size:64px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:6px 0}
+.overlay .pal{position:relative;left:auto;bottom:auto;transform:none;margin:0 auto}
+.opts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.opts button.on{background:rgba(242,196,109,.15);border-color:rgba(242,196,109,.5);color:var(--acc2)}
+.sheet{width:100%;max-width:420px;padding:20px;border-radius:26px;text-align:left}
+.sheet h3{margin:0 0 6px;font-size:19px}
+
+/* library */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:999px;font-size:14px;color:var(--mute);background:rgba(255,255,255,.05)}
+.chip.on{background:rgba(255,255,255,.16);color:var(--text);border-color:rgba(255,255,255,.2)}
+.lib{display:flex;flex-direction:column;gap:6px}
+.lib .it{display:flex;align-items:center;gap:8px;padding:11px 8px 11px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lib .it .tx{flex:1;min-width:0}
+.lib .it small{color:var(--mute);font-size:11.5px}
+.lib .it .iconbtn.on{color:var(--acc)}
+
+/* journey */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .card{padding:12px;text-align:center}
+.stats b{display:block;font-size:22px;font-weight:650}
+.stats small{color:var(--mute);font-size:11.5px}
+.mdays{display:flex;gap:5px;justify-content:space-between}
+.mdays div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:var(--mute)}
+.mdays i{display:block;width:100%;max-width:22px;border-radius:7px;background:rgba(255,255,255,.08)}
+.notes{display:flex;flex-direction:column;gap:8px}
+.notes .card small{color:var(--mute);font-size:12px}
+
+/* onboarding */
+.onbp{min-height:calc(100vh - 140px);display:flex;flex-direction:column;justify-content:center;gap:12px;animation:pin .4s var(--ease)}
+.brand{font-size:44px;font-weight:700;letter-spacing:-.03em;margin:0}
+.tag{color:var(--acc2);font-size:17px;margin:-4px 0 6px}
+.palpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.palpick button{padding:10px 8px 14px;border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.04)}
+.palpick button svg{width:110px;height:110px;overflow:visible}
+.palpick button small{color:var(--mute);font-size:12px}
+.palpick button.on{background:rgba(242,196,109,.1);border-color:rgba(242,196,109,.55)}
+.vals{display:flex;flex-wrap:wrap;gap:8px}
+.vals button{padding:9px 14px;border-radius:999px}
+.vals button.on{background:var(--acc);color:#2b1d02;border-color:transparent;font-weight:600}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.22)}
+.dots i.on{width:16px;background:var(--text)}
+
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%) translateY(20px);padding:10px 16px;border-radius:16px;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:60;font-size:14px;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.help{border-color:rgba(242,196,109,.35);background:rgba(242,196,109,.07)}
+.help a{color:var(--acc2)}
+a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<div class="ambient"><i></i><i></i><i></i></div>
+
+<!-- onboarding -->
+<div id="onb" hidden></div>
+
+<!-- today -->
+<section class="page" id="p-today">
+  <div class="top"><div class="grow"><div class="hello" id="hello">Hi</div><div class="mute" id="dateTxt"></div></div><span class="pill" id="streakPill"></span></div>
+  <div class="card row" id="updCard" hidden style="margin-top:12px"><div class="grow"><b>Update available</b><div class="mute" id="updTxt"></div></div><button class="primary" id="updGo">Update</button></div>
+  <div class="scene" id="scene" data-tod="day">
+    <div class="sky"></div><div class="stars" id="stars"></div><div class="orb"></div>
+    <svg class="waves w1" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 10 Q25 2 50 10 T100 10 T150 10 T200 10 T250 10 T300 10 T350 10 T400 10"/></svg>
+    <svg class="waves w2" viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0 10 Q25 18 50 10 T100 10 T150 10 T200 10 T250 10 T300 10 T350 10 T400 10"/></svg>
+    <div class="bubbles" id="bubbles"></div>
+    <div class="say glass" id="say"></div>
+    <div class="pal" id="pal"></div>
+  </div>
+  <div class="namebar"><b id="palName"></b><span class="mute" id="palStage"></span><div class="xpbar"><i id="xpFill"></i></div><span class="mute" id="xpTxt"></span></div>
+
+  <h2 id="moodH">How are you feeling?</h2>
+  <div class="moods" id="moods"></div>
+
+  <h2 class="row" style="justify-content:space-between"><span id="sparksH">Today's sparks</span><button class="link" id="lowBtn"></button></h2>
+  <div class="sparks" id="sparks"></div>
+
+  <button class="pdbtn glass" id="pdOpen"><span class="ic"><svg class="i"><use href="#i-wave"/></svg></span><span class="grow"><b>Phone down</b><div class="mute" id="pdTxt">Put the phone away. Your pal goes for a swim.</div></span><svg class="i" style="color:var(--mute)"><use href="#i-chev"/></svg></button>
+
+  <div class="card" id="noteCard" style="margin-top:10px" hidden>
+    <b>Wind down</b><div class="mute" style="margin:2px 0 10px">One thing that went well today.</div>
+    <textarea id="noteIn" maxlength="400" placeholder="Something small counts"></textarea>
+    <div class="row" style="margin-top:10px"><span class="grow mute" id="noteMsg"></span><button class="primary" id="noteSave">Save</button></div>
+  </div>
+</section>
+
+<!-- sparks library -->
+<section class="page" id="p-lib">
+  <h1>Sparks</h1>
+  <div class="mute" style="margin:-6px 2px 12px">Tap + to add one to today. Tap the repeat icon to get it every day.</div>
+  <div class="chips" id="cats"></div>
+  <div class="lib" id="lib"></div>
+  <h2>Make your own</h2>
+  <div class="card">
+    <input id="newSpark" maxlength="60" placeholder="e.g. Call Mom">
+    <div class="row" style="margin-top:10px"><select id="newCat" class="grow"></select><button class="primary" id="addSpark">Add</button></div>
+  </div>
+</section>
+
+<!-- journey -->
+<section class="page" id="p-journey">
+  <h1>Journey</h1>
+  <div class="stats" id="stats"></div>
+  <h2>Mood, last 14 days</h2>
+  <div class="card"><div class="mdays" id="mdays"></div></div>
+  <h2>Good things</h2>
+  <div class="notes" id="notes"></div>
+</section>
+
+<!-- settings -->
+<section class="page" id="p-set">
+  <h1>Settings</h1>
+  <h2>Your pal</h2>
+  <div class="card">
+    <div class="row"><input id="nameIn" maxlength="16" class="grow"><button class="iconbtn" id="reroll" aria-label="New random name"><svg class="i"><use href="#i-dice"/></svg></button><button id="nameSave">Save</button></div>
+  </div>
+  <h2>Your 3 values</h2>
+  <div class="card"><div class="vals" id="valsSet"></div></div>
+  <h2>Evening</h2>
+  <div class="card row"><div class="grow"><b>Wind-down time</b><div class="mute">When the evening note shows up</div></div><input type="time" id="windIn" style="width:140px"></div>
+  <h2>Help</h2>
+  <div class="card help">
+    <b>If things feel heavy</b>
+    <div class="mute" style="margin:4px 0 8px">Poipose is not therapy or medical care. If you're struggling, real people are ready to help, any time.</div>
+    <div>Call or text <a href="tel:988">988</a> (Suicide and Crisis Lifeline, US)</div>
+    <div>Text HOME to <a href="sms:741741&body=HOME">741741</a> (Crisis Text Line)</div>
+    <div>In danger right now: call <a href="tel:911">911</a></div>
+  </div>
+  <h2>Your data</h2>
+  <div class="card">
+    <div class="mute" style="margin-bottom:10px">Everything stays on this phone. Nothing is sent anywhere.</div>
+    <div class="row"><button class="grow" id="exportBtn">Save a backup</button><button class="grow" id="importBtn">Restore</button></div>
+    <input type="file" id="importFile" accept="application/json" hidden>
+  </div>
+  <h2>App</h2>
+  <div class="card row"><div class="grow"><b id="verNow"></b><div class="mute" id="verMsg">Updates come from GitHub automatically.</div></div><button id="verCheck">Check now</button></div>
+  <div class="card" id="apkBox" style="margin-top:8px" hidden><b>Android app</b><div class="mute" style="margin:4px 0 8px">Install the app for a full-screen pal that updates itself.</div><a href="https://github.com/whiteli9htnin/poipose-releases/releases/latest">Download the latest Poipose APK</a></div>
+  <div style="margin:18px 4px"><button class="link" id="resetBtn">Start over (erases everything)</button></div>
+</section>
+
+<nav class="tabs glass" id="tabs">
+  <button data-p="today" class="act"><svg class="i"><use href="#i-sun"/></svg>Today</button>
+  <button data-p="lib"><svg class="i"><use href="#i-spark"/></svg>Sparks</button>
+  <button data-p="journey"><svg class="i"><use href="#i-path"/></svg>Journey</button>
+  <button data-p="set"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+</nav>
+<div class="toast glass" id="toast"></div>
+<div id="layer"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></symbol>
+  <symbol id="i-path" viewBox="0 0 24 24"><path d="M4 20c4 0 4-6 8-6s4-6 8-6"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="8" r="1.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M12 3v6M9 6l3 3 3-3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/><circle cx="15" cy="9" r=".8"/><circle cx="9" cy="15" r=".8"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 1.5 2 2.5 2C11 8 11.5 5.5 12 3z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.3 9.3l6.1-.7z"/></symbol>
+</svg>
+
+<script>
+'use strict';
+const APP_VERSION = '0.1';
+const REPO = 'whiteli9htnin/poipose-releases';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const icon = (id, cls = 'i') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+
+/* ---------- data ---------- */
+const VALUES = {health:'Health',family:'Family',faith:'Faith',growth:'Growth',creativity:'Creativity',adventure:'Adventure',friendship:'Friendship',calm:'Calm',work:'Purpose at work'};
+const CATS = {present:'Be present',move:'Get moving',connect:'Connect',create:'Create and play',mind:'Mind',body:'Body care',tidy:'Tidy your space',brave:'Brave steps'};
+// [text, category, values, easy]
+const SPARKS = [
+ ['20 minutes with the phone in another room','present','calm,family',0],['Eat one meal with no screen','present','calm,family,health',1],['Notice 3 things outside','present','calm,adventure',1],['Sit outside for 5 minutes','present','calm,health',1],['Watch the sky change for a few minutes','present','calm,faith',1],['Leave the phone home on a short errand','present','adventure,calm',0],['Listen to one whole song, eyes closed','present','calm,creativity',1],['Take a slow walk and only look around','present','calm,health',0],['No phone for the first 30 minutes after waking','present','calm,growth',0],['Have a cup of tea or coffee, just sitting','present','calm',1],['Put the phone face down during a talk','present','family,friendship',1],['Find something beautiful and really look at it','present','faith,creativity',1],
+ ['Walk around the block','move','health,adventure',1],['Stretch for 5 minutes','move','health,calm',1],['Dance to one song','move','health,creativity',1],['Take the stairs today','move','health',1],['A 20-minute walk','move','health,calm',0],['10 squats or push-ups','move','health,growth',1],['Go somewhere new on foot','move','adventure,health',0],['Play outside with the kids or a pet','move','family,health',0],['Yoga or a workout video','move','health,calm',0],['Park farther away and walk','move','health',1],
+ ['Text a friend just to say hi','connect','friendship',1],['Hug someone for 10 seconds','connect','family',1],['Plan a date night','connect','family',0],['Call someone you miss','connect','family,friendship',0],['Write a thank-you note','connect','friendship,faith,growth',0],['Ask someone how they really are','connect','friendship,family',1],['Compliment a stranger or coworker','connect','friendship,work',1],['Cook or eat with someone','connect','family,friendship',0],['Make plans for the weekend with a friend','connect','friendship,adventure',0],['Tell someone one thing you love about them','connect','family',1],['Help a neighbor with something small','connect','faith,friendship',0],
+ ['Draw or doodle for 10 minutes','create','creativity',1],['Cook something new','create','creativity,family',0],['10 minutes of a hobby','create','creativity,growth',1],['Take one photo of something pretty','create','creativity,adventure',1],['Write a short poem or a few lines','create','creativity',0],['Play a board or card game','create','family,friendship',0],['Sing out loud','create','creativity,calm',1],['Build, sew or fix something','create','creativity,growth',0],['Bake something to share','create','creativity,friendship',0],['Rearrange one shelf to look nice','create','creativity,calm',1],
+ ['Write 3 things you are grateful for','mind','faith,calm,growth',1],['Read 10 pages','mind','growth,calm',1],['Sit still and breathe for 2 minutes','mind','calm,faith',1],['Pray or reflect for 5 minutes','mind','faith,calm',1],['Learn one new thing','mind','growth,work',1],['Listen to an uplifting podcast','mind','growth',0],['Write down a worry, then one next step','mind','calm,growth',1],['Name one thing you did well today','mind','growth',1],['Read something that inspires you','mind','faith,growth',1],['Plan tomorrow in 3 lines','mind','work,growth',1],
+ ['Drink a full glass of water','body','health',1],['Take your meds or vitamins','body','health',1],['Shower and get dressed','body','health',1],['In bed by wind-down time','body','health,calm',0],['Eat a fruit or vegetable','body','health',1],['Step into the sunlight','body','health,calm',1],['Do your skincare','body','health,calm',1],['Take a short nap or rest','body','health,calm',1],['Put on something that makes you feel good','body','growth',1],['Cook a real meal for yourself','body','health,family',0],
+ ['Clear one surface','tidy','calm',1],['Make the bed','tidy','calm,health',1],['5-minute reset of one room','tidy','calm,family',1],['Take out one bag of things to donate','tidy','calm,faith',0],['Clean out your bag or car','tidy','calm',0],['Water the plants','tidy','calm,health',1],['Open the windows for fresh air','tidy','health,calm',1],['Put away 10 things','tidy','calm',1],['Light a candle and tidy up','tidy','calm',1],
+ ['Take one small step toward a big goal','brave','growth,work',0],['Do the thing you have been putting off for 10 minutes','brave','growth,work',0],['Say yes to something new','brave','adventure,growth',0],['Ask for help with something','brave','growth,friendship',0],['Send the message you have been avoiding','brave','growth',0],['Sign up for a class or group','brave','growth,adventure,friendship',0],['Go somewhere alone and enjoy it','brave','adventure,growth',0],['Share something you made','brave','creativity,growth',0],['Set one boundary kindly','brave','growth,calm',0],['Write down a dream and one first step','brave','growth,adventure',1],['Volunteer or give some time','brave','faith,friendship',0],['Try a food you have never had','brave','adventure',1]
+].map((s, i) => ({id:'b' + i, t:s[0], c:s[1], v:s[2].split(','), e:!!s[3]}));
+
+const SPECIES = {
+  porpoise:{name:'Porpoise', blurb:'Warm, steady, a little goofy', names:['Pip','Marlo','Nori','Skipper','Misty','Tide','Pebble','Finn','Juniper','Sully','Echo','Bramble'],
+    lines:{hi:['Morning! Want to go for a swim later?','Hey you. Good to see you.','Ready when you\'re.'], egg:['Something is wiggling in here...','Do one spark and I\'ll hatch.'], hatch:['Hi! I\'m {n}. Let\'s go do things!'],
+      m1:['Rough one? I\'m right here. Let\'s keep it tiny today.'],m2:['Low days happen. Easy sparks only.'],m3:['Okay is a fine place to start.'],m4:['Good! Let\'s ride that wave.'],m5:['Great! You\'re glowing!'],
+      done:['Nice!','That\'s the stuff.','Splash!','Look at you go.'], all:['High fin! All done today!'], pd:['Phone down? Let\'s go for a swim.'], back:['I found a shiny shell while you were gone!','That swim was so good.'], sleepy:['Oh, you\'re back! I napped a lot.'], night:['Sleep well. Do it on poipose tomorrow.']}},
+  otter:{name:'Sea otter', blurb:'Playful hype friend', names:['Mochi','Biscuit','Ziggy','Penny','Bodhi','Waffles','Kit','Sunny','Clam','Tater','Rosie','Dash'],
+    lines:{hi:['HEY! Today is gonna be fun!','You\'re here! Best part of my day!','Let\'s do the thing!'], egg:['*tap tap* Can I come out yet?'], hatch:['I\'m {n}! Let\'s GOOO!'],
+      m1:['Aw. Want to float with me for a bit? Tiny stuff only.'],m2:['Low battery day. That\'s okay! Easy mode.'],m3:['Okay is okay! We can make it fun.'],m4:['Good vibes! Let\'s go!'],m5:['GREAT?! Yes! Party!'],
+      done:['YOU DID THE THING!','Woohoo!','Otterly amazing!','Yesss!'], all:['High paw! You did ALL of them!'], pd:['Phone down! I\'m going to go find snacks!'], back:['I brought you a rock! It\'s a good rock.'], sleepy:['You\'re back! I missed you so much!'], night:['Night night! Tomorrow we do it on poipose!']}},
+  turtle:{name:'Sea turtle', blurb:'Calm and wise, slow on purpose', names:['Sage','Olive','Moss','Atlas','Winnie','Tully','Fern','Basil','Shelby','Coral','Elm','Ollie'],
+    lines:{hi:['Good to see you. No rush today.','Breathe in. Okay. Hello.','A slow start is still a start.'], egg:['Patience. I\'m almost here.'], hatch:['Hello. I\'m {n}. We\'ll go slowly, together.'],
+      m1:['I\'m here. One small step is enough.'],m2:['Low tide. Rest is part of it.'],m3:['Okay is steady ground.'],m4:['Good. Let\'s keep this pace.'],m5:['Great. Enjoy it fully.'],
+      done:['Well done.','Steady and sure.','That counts.','Lovely.'], all:['High flipper. You finished today.'], pd:['Phone down. I\'ll drift for a while.'], back:['The current was gentle today.'], sleepy:['Welcome back. No harm done.'], night:['Rest now. Tomorrow, do it on poipose.']}},
+  octopus:{name:'Octopus', blurb:'Curious, crafty, a bit shy', names:['Inky','Ollo','Pearl','Twirl','Squish','Luna','Bean','Doodle','Mira','Noodle','Ziggy','Plum'],
+    lines:{hi:['Oh! Hi. I was making something.','Hello... I\'m glad you came.','What should we try today?'], egg:['...hello? Is it time?'], hatch:['Oh! Hi. I\'m {n}. I like you already.'],
+      m1:['I made you a little hug. With all 8 arms.'],m2:['Low day. Let\'s pick something cozy.'],m3:['Okay. That\'s a fine color to feel.'],m4:['Good! I\'ll make you a shell for that.'],m5:['Great! All my arms are waving!'],
+      done:['Ooh, nice.','I knew you could.','Wiggle wiggle!','Clever you.'], all:['High eight! Every single one!'], pd:['Phone down? I\'ll go explore the shipwreck.'], back:['I found sea glass! It\'s blue!'], sleepy:['Oh, you\'re back... I hid for a while.'], night:['Goodnight. Do it on poipose tomorrow.']}}
+};
+const STAGES = [['Baby',0],['Kid',100],['Teen',300],['Grown',700],['Legendary',1500]];
+const MOODS = ['Rough','Low','Okay','Good','Great'];
+const CRISIS = /\b(suicid|kill (my ?self|me)|end (it all|my life)|want to die|wanna die|self[- ]?harm|hurt(ing)? myself|cut(ting)? myself|no reason to live|better off without me|can'?t go on|don'?t want to (be here|live))/i;
+
+/* ---------- state ---------- */
+const KEY = 'poipose';
+let S = load();
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+const dkey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (k, n) => { const d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return dkey(d); };
+const allSparks = () => SPARKS.concat(S.custom || []);
+const sparkById = id => allSparks().find(s => s.id === id);
+const day = (k = dkey()) => S.days[k];
+
+function stageOf(xp){ let s = STAGES[0]; for (const st of STAGES) if (xp >= st[1]) s = st; return s; }
+function nextStage(xp){ return STAGES.find(st => st[1] > xp); }
+
+/* ---------- pal drawing (SVG, viewBox 0 0 200 200) ---------- */
+function eyes(x1, x2, y, mood){
+  if (mood === 'sleep') return `<path d="M${x1-6} ${y} q6 5 12 0M${x2-6} ${y} q6 5 12 0" stroke="#1b2430" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  return `<g class="eye"><ellipse cx="${x1}" cy="${y}" rx="6" ry="7" fill="#1b2430"/><circle cx="${x1+2}" cy="${y-3}" r="2.2" fill="#fff"/></g><g class="eye"><ellipse cx="${x2}" cy="${y}" rx="6" ry="7" fill="#1b2430"/><circle cx="${x2+2}" cy="${y-3}" r="2.2" fill="#fff"/></g>`;
+}
+function mouth(x, y, mood){
+  if (mood === 'sad') return `<path d="M${x-6} ${y+3} q6 -5 12 0" stroke="#1b2430" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  if (mood === 'sleep') return `<ellipse cx="${x}" cy="${y+1}" rx="3" ry="2.4" fill="#1b2430"/>`;
+  return `<path d="M${x-7} ${y} q7 7 14 0" stroke="#1b2430" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+}
+const blush = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="7" ry="4" fill="#ff8f9c" opacity=".45"/><ellipse cx="${x2}" cy="${y}" rx="7" ry="4" fill="#ff8f9c" opacity=".45"/>`;
+function palBody(sp, mood){
+  if (sp === 'porpoise') return `
+    <path d="M146 120 q18 -2 26 -14 q6 -6 12 -2 q-2 10 -12 16 q12 2 16 12 q-6 4 -14 0 q-12 -6 -28 0z" fill="#6d8499"/>
+    <path d="M92 86 q8 -18 26 -20 q-4 10 0 26z" fill="#6d8499"/>
+    <ellipse cx="96" cy="124" rx="62" ry="44" fill="#7d93a8"/>
+    <ellipse cx="88" cy="140" rx="46" ry="22" fill="#c9d6e0"/>
+    <path d="M78 152 q-14 12 -12 24 q12 -6 22 -18z" fill="#6d8499"/>
+    ${eyes(66, 98, 116, mood)}${blush(56, 110, 132)}${mouth(80, 132, mood)}`;
+  if (sp === 'otter') return `
+    <ellipse cx="100" cy="132" rx="56" ry="48" fill="#8a6a52"/>
+    <circle cx="62" cy="86" r="11" fill="#7a5b45"/><circle cx="138" cy="86" r="11" fill="#7a5b45"/>
+    <ellipse cx="100" cy="114" rx="44" ry="34" fill="#d9c2a8"/>
+    ${eyes(84, 116, 108, mood)}${blush(70, 130, 124)}
+    <ellipse cx="100" cy="122" rx="7" ry="5" fill="#3a2a20"/>${mouth(100, 130, mood)}
+    <path d="M70 122 l-18 -3M70 128 l-18 2M130 122 l18 -3M130 128 l18 2" stroke="#3a2a20" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M84 166 q16 -26 32 0z" fill="#f2c46d"/><path d="M100 166 v-12M92 166 l-3 -8M108 166 l3 -8" stroke="#b78a3a" stroke-width="1.5" stroke-linecap="round"/>
+    <ellipse cx="80" cy="160" rx="11" ry="8" fill="#7a5b45"/><ellipse cx="120" cy="160" rx="11" ry="8" fill="#7a5b45"/>`;
+  if (sp === 'turtle') return `
+    <ellipse cx="46" cy="150" rx="20" ry="10" fill="#a9c79a" transform="rotate(-25 46 150)"/>
+    <ellipse cx="154" cy="150" rx="20" ry="10" fill="#a9c79a" transform="rotate(25 154 150)"/>
+    <ellipse cx="100" cy="142" rx="60" ry="38" fill="#5f8a5a"/>
+    <path d="M100 112 l16 10 v18 l-16 10 l-16 -10 v-18z M60 140 l16 -10 M140 140 l-16 -10 M84 150 l-14 12 M116 150 l14 12" stroke="#4a7046" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+    <circle cx="100" cy="92" r="30" fill="#a9c79a"/>
+    ${eyes(88, 112, 88, mood)}${blush(76, 124, 102)}${mouth(100, 102, mood)}`;
+  return `
+    <path d="M60 140 q-24 18 -14 38 q8 -16 22 -26z M84 150 q-10 26 6 36 q0 -18 10 -30z M116 150 q10 26 -6 36 q0 -18 -10 -30z M140 140 q24 18 14 38 q-8 -16 -22 -26z" fill="#b8688a"/>
+    <ellipse cx="100" cy="112" rx="54" ry="50" fill="#c77a9a"/>
+    <circle cx="76" cy="78" r="6" fill="#d99ab5"/><circle cx="124" cy="84" r="4" fill="#d99ab5"/><circle cx="98" cy="70" r="3.5" fill="#d99ab5"/>
+    ${eyes(84, 116, 116, mood)}${blush(70, 130, 132)}${mouth(100, 132, mood)}`;
+}
+function eggSVG(sp, cracked){
+  const tint = {porpoise:'#7d93a8', otter:'#8a6a52', turtle:'#5f8a5a', octopus:'#c77a9a'}[sp];
+  return `<svg viewBox="0 0 200 200"><g class="bob"><ellipse cx="100" cy="178" rx="40" ry="6" fill="#000" opacity=".25"/>
+    <path d="M100 52 C136 52 152 108 150 132 C148 160 128 176 100 176 C72 176 52 160 50 132 C48 108 64 52 100 52z" fill="#eef1f4"/>
+    <circle cx="82" cy="96" r="9" fill="${tint}" opacity=".7"/><circle cx="118" cy="122" r="12" fill="${tint}" opacity=".6"/><circle cx="88" cy="146" r="7" fill="${tint}" opacity=".6"/>
+    <path d="M70 80 q10 -16 22 -20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+    ${cracked ? '<path d="M58 118 l14 -8 l10 10 l12 -12 l12 12 l12 -10 l14 8" stroke="#1b2430" stroke-width="2.4" fill="none" stroke-linejoin="round"/>' : ''}</g></svg>`;
+}
+function palSVG(sp, xp, mood){
+  const st = stageOf(xp)[0], i = STAGES.findIndex(s => s[0] === st);
+  const sc = [.7, .82, .92, 1, 1][i];
+  const extra = [
+    '', '',
+    `<path d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d" opacity=".9"/>`,
+    `<path d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d" opacity=".9"/><path d="M100 30 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#f2c46d"/>`,
+    `<circle cx="100" cy="120" r="84" fill="none" stroke="#f2c46d" stroke-width="2" opacity=".5"/><path d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d"/><path d="M100 26 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1z" fill="#f2c46d"/>`
+  ][i];
+  return `<svg viewBox="0 0 200 200"><ellipse cx="100" cy="182" rx="${50 * sc}" ry="6" fill="#000" opacity=".22"/><g class="bob"><g transform="translate(${100 - 100 * sc} ${185 - 185 * sc}) scale(${sc})">${palBody(sp, mood)}${extra}</g></g></svg>`;
+}
+
+/* ---------- daily sparks ---------- */
+function chooseSparks(k, easy){
+  const prevIds = (day(addDays(k, -1))?.sparks || []).map(s => s.id);
+  const n = easy ? 2 : 3, chosen = [];
+  for (const id of S.repeat || []) if (chosen.length < n && sparkById(id)) chosen.push(id);
+  const pool = allSparks().filter(s => !chosen.includes(s.id) && !prevIds.includes(s.id) && (!easy || s.e) && !(S.repeat || []).includes(s.id));
+  const weight = s => 1 + 3 * s.v.filter(v => S.values.includes(v)).length;
+  const cats = new Set(chosen.map(id => sparkById(id).c));
+  // the app is about being present: one "present" spark most days
+  if (!cats.has('present') && chosen.length < n){ const p = pool.filter(s => s.c === 'present'); if (p.length) { const s = wpick(p, weight); chosen.push(s.id); cats.add(s.c); } }
+  while (chosen.length < n){
+    let c = pool.filter(s => !chosen.includes(s.id) && !cats.has(s.c));
+    if (!c.length) c = pool.filter(s => !chosen.includes(s.id));
+    if (!c.length) break;
+    const s = wpick(c, weight); chosen.push(s.id); cats.add(s.c);
+  }
+  return chosen.map(id => ({id, done:false}));
+}
+function wpick(arr, w){ const tot = arr.reduce((a, s) => a + w(s), 0); let r = Math.random() * tot; for (const s of arr){ r -= w(s); if (r <= 0) return s; } return arr[arr.length - 1]; }
+function ensureToday(){
+  const k = dkey();
+  if (!S.days[k]) { S.days[k] = {mood:null, sparks:chooseSparks(k, false), easy:false, note:'', pd:0, xp:0}; save(); }
+  return S.days[k];
+}
+
+/* ---------- xp, streak ---------- */
+function addXP(n){
+  if (!n) return;
+  const before = stageOf(S.xp)[0];
+  S.xp += n; ensureToday().xp += n; save();
+  const after = stageOf(S.xp)[0];
+  if (S.hatched && after !== before) setTimeout(() => { say(`${S.name} grew into a ${after}!`); hop(); }, 900);
+}
+function streak(){
+  const active = k => (S.days[k]?.sparks || []).some(s => s.done);
+  let k = dkey(), n = 0;
+  if (!active(k)) k = addDays(k, -1);
+  while (active(k)) { n++; k = addDays(k, -1); }
+  return n;
+}
+function lastActive(){ return Object.keys(S.days).filter(k => S.days[k].sparks.some(s => s.done)).sort().pop(); }
+function isSleepy(){ const la = lastActive(), t = dkey(); if (!la || la === t) return false; return la < addDays(t, -1) && !ensureToday().sparks.some(s => s.done); }
+
+/* ---------- rendering ---------- */
+let curSay = '';
+function line(key){ const l = SPECIES[S.species].lines[key]; return pick(l).replace('{n}', S.name); }
+function say(t){ curSay = t; const el = $('#say'); el.innerHTML = esc(t); el.style.animation = 'none'; el.offsetHeight; el.style.animation = ''; }
+function tod(){ const h = new Date().getHours(); return h < 5 || h >= 21 ? 'night' : h < 8 ? 'dawn' : h < 18 ? 'day' : 'dusk'; }
+function moodFace(i){
+  const m = ['M8 16.5q4-3.5 8 0','M8.5 16q3.5-1.5 7 0','M8.5 15.5h7','M8 14.5q4 3 8 0','M7.5 13.5q4.5 5 9 0'][i];
+  return `<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="${m}"/></svg>`;
+}
+function renderPal(){
+  const d = ensureToday(), el = $('#pal');
+  if (!S.hatched){ el.className = 'pal egg'; el.innerHTML = eggSVG(S.species, false); }
+  else {
+    const sleepy = isSleepy() || tod() === 'night' && d.note;
+    const m = sleepy ? 'sleep' : d.mood !== null && d.mood <= 1 ? 'sad' : 'happy';
+    el.className = 'pal' + (sleepy ? ' sleepy' : '');
+    el.innerHTML = palSVG(S.species, S.xp, m) + (sleepy ? '<div class="zz">z z z</div>' : '');
+  }
+}
+function renderToday(){
+  const d = ensureToday(), h = new Date().getHours();
+  $('#hello').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
+  $('#dateTxt').textContent = new Date().toLocaleDateString(undefined, {weekday:'long', month:'long', day:'numeric'});
+  const st = streak();
+  $('#streakPill').innerHTML = `${icon('flame')}${st} day${st === 1 ? '' : 's'}`;
+  $('#scene').dataset.tod = tod();
+  renderPal();
+  $('#palName').textContent = S.hatched ? S.name : 'Your egg';
+  const stg = stageOf(S.xp), nx = nextStage(S.xp);
+  $('#palStage').textContent = S.hatched ? stg[0] : 'Egg';
+  $('#xpFill').style.width = (nx ? (S.xp - stg[1]) / (nx[1] - stg[1]) * 100 : 100) + '%';
+  $('#xpTxt').textContent = nx ? `${S.xp}/${nx[1]} XP` : `${S.xp} XP`;
+  if (!curSay) say(!S.hatched ? line('egg') : isSleepy() ? line('sleepy') : d.mood !== null ? line('m' + (d.mood + 1)) : line('hi'));
+  $('#moods').innerHTML = MOODS.map((m, i) => `<button data-m="${i}" class="${d.mood === i ? 'on' : ''}">${moodFace(i)}${m}</button>`).join('');
+  $('#lowBtn').textContent = d.easy ? 'Back to 3 sparks' : 'Low-energy day';
+  $('#sparksH').textContent = d.easy ? 'Easy sparks today' : "Today's sparks";
+  $('#sparks').innerHTML = d.sparks.map((s, i) => {
+    const sp = sparkById(s.id); if (!sp) return '';
+    return `<div class="spark ${s.done ? 'done' : ''}" data-i="${i}"><button class="chk" aria-label="Done">${icon('check')}</button><div class="tx"><b>${esc(sp.t)}</b><small>${CATS[sp.c]}${sp.v.filter(v => S.values.includes(v)).map(v => ' · ' + VALUES[v]).join('')}</small></div>${s.done ? '' : `<button class="iconbtn swap" aria-label="Swap for another">${icon('swap')}</button>`}</div>`;
+  }).join('');
+  $('#pdTxt').textContent = d.pd ? `${d.pd} minutes phone-down today. Go again?` : 'Put the phone away. Your pal goes for a swim.';
+  const [wh, wm] = (S.wind || '21:00').split(':').map(Number), now = new Date();
+  const late = now.getHours() * 60 + now.getMinutes() >= wh * 60 + wm - 60;
+  $('#noteCard').hidden = !late;
+  if (late){ if (document.activeElement !== $('#noteIn')) $('#noteIn').value = d.note || ''; $('#noteMsg').textContent = d.note ? 'Saved. You can change it.' : ''; }
+}
+
+$('#moods').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = ensureToday(), m = +b.dataset.m, first = d.mood === null;
+  d.mood = m; if (first) addXP(2); save();
+  if (m <= 1 && !d.easy && !d.sparks.some(s => s.done)) { d.easy = true; d.sparks = chooseSparks(dkey(), true); save(); }
+  if (S.hatched) say(line('m' + (m + 1)));
+  checkLowStreak(); renderToday();
+};
+$('#lowBtn').onclick = () => {
+  const d = ensureToday(), keep = d.sparks.filter(s => s.done);
+  d.easy = !d.easy;
+  const fresh = chooseSparks(dkey(), d.easy).filter(s => !keep.some(k => k.id === s.id));
+  d.sparks = keep.concat(fresh).slice(0, Math.max(keep.length, d.easy ? 2 : 3));
+  save(); if (S.hatched) say(d.easy ? line('m2') : line('m4')); renderToday();
+};
+$('#sparks').onclick = e => {
+  const row = e.target.closest('.spark'); if (!row) return;
+  const d = ensureToday(), s = d.sparks[+row.dataset.i];
+  if (e.target.closest('.swap')){
+    const others = chooseSparks(dkey(), d.easy).map(x => x.id).filter(id => !d.sparks.some(x => x.id === id));
+    const alt = allSparks().filter(x => !d.sparks.some(y => y.id === x.id) && (!d.easy || x.e));
+    s.id = others[0] || pick(alt).id; save(); renderToday(); return;
+  }
+  if (!e.target.closest('.chk')) return;
+  if (s.done){ s.done = false; S.xp = Math.max(0, S.xp - 10); d.xp = Math.max(0, d.xp - 10); save(); renderToday(); return; }
+  s.done = true; save();
+  burst(row.querySelector('.chk'));
+  addXP(sparkById(s.id).c === 'brave' ? 15 : 10);
+  if (!S.hatched){ hatch(); return; }
+  const all = d.sparks.every(x => x.done);
+  if (all){ addXP(10); highFive(); } else { say(line('done')); hop(); }
+  renderToday();
+};
+$('#pal').onclick = () => { if (S.hatched) { hop(); say(line(pick(['hi', 'done']))); } };
+$('#noteSave').onclick = () => {
+  const v = $('#noteIn').value.trim(); if (!v) return;
+  const d = ensureToday(), first = !d.note; d.note = v; save();
+  if (first) addXP(5);
+  if (CRISIS.test(v)) { showHelp(true); renderToday(); return; }
+  say(line('night')); renderToday(); toast('Saved');
+};
+
+function hop(){ const p = $('#pal'); p.classList.remove('hop'); p.offsetHeight; p.classList.add('hop'); setTimeout(() => p.classList.remove('hop'), 800); }
+function burst(el){
+  const r = el.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'burst'; b.style.left = r.left + r.width / 2 + 'px'; b.style.top = r.top + r.height / 2 + 'px';
+  for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, d = 40 + Math.random() * 30; b.innerHTML += `<svg viewBox="0 0 24 24" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.3 9.3l6.1-.7z" fill="currentColor"/></svg>`; }
+  document.body.appendChild(b); setTimeout(() => b.remove(), 900);
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+
+/* ---------- overlays ---------- */
+function overlay(html){ const o = document.createElement('div'); o.className = 'overlay'; o.innerHTML = html; $('#layer').appendChild(o); return o; }
+function hatch(){
+  const o = overlay(`<div class="pal egg" style="width:220px;height:220px">${eggSVG(S.species, false)}</div><h1 style="margin:10px 0 4px">Something is happening...</h1>`);
+  setTimeout(() => { o.querySelector('.pal').innerHTML = eggSVG(S.species, true); }, 900);
+  setTimeout(() => {
+    S.hatched = true; save();
+    o.innerHTML = `<div class="pal hop" style="width:220px;height:220px">${palSVG(S.species, S.xp, 'happy')}</div><h1 style="margin:10px 0 4px">Meet ${esc(S.name)}!</h1><div class="mute" style="font-size:15px;max-width:300px">${esc(line('hatch'))}</div><button class="primary wide" style="max-width:300px;margin-top:22px">Hi, ${esc(S.name)}</button>`;
+    burst(o.querySelector('.pal'));
+    o.querySelector('button').onclick = () => { o.remove(); curSay = ''; say(line('done')); renderToday(); };
+  }, 1900);
+  renderToday();
+}
+function highFive(){
+  const o = overlay(`<div class="pal hop" style="width:220px;height:220px">${palSVG(S.species, S.xp, 'happy')}</div><h1 style="margin:10px 0 4px">${esc(line('all'))}</h1><div class="mute" style="font-size:15px">+10 bonus XP</div><button class="primary wide" style="max-width:300px;margin-top:22px">High five</button>`);
+  burst(o.querySelector('.pal'));
+  o.querySelector('button').onclick = () => { burst(o.querySelector('button')); setTimeout(() => o.remove(), 250); say(line('all')); renderToday(); };
+}
+function showHelp(fromNote){
+  const o = overlay(`<div class="sheet glass"><h3>${fromNote ? 'Thank you for writing that down.' : 'It has been a hard few days.'}</h3>
+    <div class="mute" style="font-size:14.5px;margin-bottom:12px">${esc(S.name)} cares about you, but a pal can't be enough when things get this heavy. Real people are ready to listen, any time, for free.</div>
+    <div class="card help" style="margin-bottom:12px"><div style="margin-bottom:6px">Call or text <a href="tel:988"><b>988</b></a> (Suicide and Crisis Lifeline)</div><div style="margin-bottom:6px">Text HOME to <a href="sms:741741&body=HOME"><b>741741</b></a></div><div>In danger right now: call <a href="tel:911"><b>911</b></a></div></div>
+    <div class="mute" style="margin-bottom:14px">Poipose is not therapy or medical care.</div>
+    <button class="wide">Okay</button></div>`);
+  o.querySelector('button').onclick = () => o.remove();
+}
+function checkLowStreak(){
+  const ks = [0, -1, -2].map(n => addDays(dkey(), n));
+  const low = ks.every(k => S.days[k] && S.days[k].mood !== null && S.days[k].mood <= 1);
+  if (low && S.helpShown !== dkey()) { S.helpShown = dkey(); save(); setTimeout(() => showHelp(false), 600); }
+}
+
+/* phone-down timer: counts real time, even if the screen turns off */
+let pdTimer = null;
+$('#pdOpen').onclick = () => {
+  let goal = 20;
+  const o = overlay(`<div class="pal" style="width:200px;height:200px">${S.hatched ? palSVG(S.species, S.xp, 'happy') : eggSVG(S.species, false)}</div>
+    <h1 style="margin:6px 0 2px">Phone down</h1><div class="mute" style="font-size:15px;max-width:300px">${esc(S.hatched ? line('pd') : 'Your egg will stay warm while you are away.')}</div>
+    <div class="opts">${[10, 20, 30, 60].map(m => `<button data-g="${m}" class="${m === goal ? 'on' : ''}">${m} min</button>`).join('')}<button data-g="0">No limit</button></div>
+    <button class="primary wide" style="max-width:300px" id="pdGo">Start</button><button class="link" style="margin-top:14px" id="pdX">Not now</button>`);
+  o.querySelector('.opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; goal = +b.dataset.g; o.querySelectorAll('.opts button').forEach(x => x.classList.toggle('on', x === b)); };
+  o.querySelector('#pdX').onclick = () => o.remove();
+  o.querySelector('#pdGo').onclick = () => { o.remove(); runPD(goal); };
+};
+function runPD(goal){
+  const start = Date.now(); S.pdStart = start; S.pdGoal = goal; save();
+  const o = overlay(`<div class="mute" style="font-size:15px">${esc(S.hatched ? S.name + ' is out for a swim' : 'Your egg is staying warm')}</div>
+    <div class="big" id="pdClock">0:00</div><div class="mute" id="pdGoalTxt">${goal ? 'Goal: ' + goal + ' minutes' : 'No limit'}</div>
+    <div style="position:relative;width:200px;height:160px;margin:18px auto;overflow:hidden"><div class="bubbles" id="pdBub"></div></div>
+    <div class="mute" style="max-width:280px;margin-bottom:22px">Put the phone face down, or lock the screen. Come back whenever you're ready.</div>
+    <button class="primary wide" style="max-width:300px" id="pdEnd">I'm back</button>`);
+  bubbles(o.querySelector('#pdBub'), 9);
+  const tick = () => {
+    const s = Math.floor((Date.now() - start) / 1000), m = Math.floor(s / 60);
+    o.querySelector('#pdClock').textContent = `${m}:${String(s % 60).padStart(2, '0')}`;
+    if (goal && m >= goal && !o.dataset.hit){ o.dataset.hit = 1; o.querySelector('#pdGoalTxt').textContent = 'Goal reached. Stay as long as you like.'; if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
+  };
+  tick(); clearInterval(pdTimer); pdTimer = setInterval(tick, 1000);
+  o.querySelector('#pdEnd').onclick = () => { clearInterval(pdTimer); o.remove(); endPD(start); };
+}
+function endPD(start){
+  S.pdStart = null; save();
+  const mins = Math.floor((Date.now() - start) / 60000);
+  if (mins < 1){ toast('Too short to count. Try again soon.'); return; }
+  const o = overlay(`<div class="sheet glass" style="text-align:center"><h3>Welcome back</h3><div class="big" style="font-size:44px">${mins} min</div>
+    <div class="mute" style="margin-bottom:14px">Did you stay off your phone?</div>
+    <div class="row"><button class="grow" data-f=".5">Mostly</button><button class="grow primary" data-f="1">Yes</button></div></div>`);
+  o.onclick = e => {
+    const b = e.target.closest('button[data-f]'); if (!b) return;
+    const d = ensureToday(), got = Math.round(mins * +b.dataset.f);
+    d.pd += got;
+    const cap = 30, already = d.pdxp || 0, xp = Math.max(0, Math.min(cap - already, Math.floor(got / 2)));
+    d.pdxp = already + xp; save(); addXP(xp);
+    o.remove();
+    if (S.hatched) { say(line('back')); hop(); }
+    toast(xp ? `+${xp} XP for ${got} phone-down minutes` : `${got} phone-down minutes`);
+    renderToday();
+  };
+}
+function bubbles(el, n){ el.innerHTML = Array.from({length:n}, () => `<i style="left:${Math.random() * 90}%;animation-duration:${4 + Math.random() * 5}s;animation-delay:${-Math.random() * 6}s;width:${4 + Math.random() * 8}px;height:${4 + Math.random() * 8}px"></i>`).join(''); }
+
+/* ---------- library ---------- */
+let libCat = 'present';
+function renderLib(){
+  $('#cats').innerHTML = Object.entries(CATS).map(([k, v]) => `<button class="chip ${k === libCat ? 'on' : ''}" data-c="${k}">${v}</button>`).join('') + `<button class="chip ${libCat === 'mine' ? 'on' : ''}" data-c="mine">Mine</button>`;
+  const today = ensureToday().sparks.map(s => s.id);
+  const list = libCat === 'mine' ? (S.custom || []) : allSparks().filter(s => s.c === libCat);
+  $('#lib').innerHTML = list.length ? list.map(s => `<div class="it" data-id="${s.id}"><div class="tx">${esc(s.t)}<br><small>${s.e ? 'Easy · ' : ''}${s.v.map(v => VALUES[v] || v).join(', ')}</small></div>
+    <button class="iconbtn rep ${(S.repeat || []).includes(s.id) ? 'on' : ''}" aria-label="Repeat daily">${icon('repeat')}</button>
+    ${s.custom ? `<button class="iconbtn del" aria-label="Delete">${icon('trash')}</button>` : ''}
+    <button class="iconbtn add ${today.includes(s.id) ? 'on' : ''}" aria-label="Add to today">${icon(today.includes(s.id) ? 'check' : 'plus')}</button></div>`).join('')
+    : '<div class="mute" style="padding:10px 4px">Sparks you make show up here.</div>';
+}
+$('#cats').onclick = e => { const b = e.target.closest('.chip'); if (b){ libCat = b.dataset.c; renderLib(); } };
+$('#lib').onclick = e => {
+  const it = e.target.closest('.it'); if (!it) return; const id = it.dataset.id;
+  if (e.target.closest('.rep')){ S.repeat = S.repeat || []; const i = S.repeat.indexOf(id); if (i >= 0) S.repeat.splice(i, 1); else { S.repeat.push(id); toast('You will get this one every day'); } save(); renderLib(); }
+  else if (e.target.closest('.add')){ const d = ensureToday(); if (!d.sparks.some(s => s.id === id)){ d.sparks.push({id, done:false}); save(); toast('Added to today'); renderLib(); } }
+  else if (e.target.closest('.del')){ S.custom = S.custom.filter(s => s.id !== id); S.repeat = (S.repeat || []).filter(x => x !== id); for (const k in S.days) S.days[k].sparks = S.days[k].sparks.filter(s => s.id !== id || s.done); save(); renderLib(); }
+};
+$('#newCat').innerHTML = Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('#addSpark').onclick = () => {
+  const t = $('#newSpark').value.trim(); if (!t) return;
+  S.custom = S.custom || [];
+  const s = {id:'c' + Date.now().toString(36), t, c:$('#newCat').value, v:S.values.slice(0, 1), e:true, custom:true};
+  S.custom.push(s); S.repeat = S.repeat || [];
+  ensureToday().sparks.push({id:s.id, done:false}); save();
+  $('#newSpark').value = ''; libCat = 'mine'; renderLib(); toast('Added to today');
+};
+
+/* ---------- journey ---------- */
+function renderJourney(){
+  const ks = Object.keys(S.days).sort(), total = ks.reduce((a, k) => a + S.days[k].sparks.filter(s => s.done).length, 0);
+  const wk = [...Array(7)].map((_, i) => S.days[addDays(dkey(), -i)]?.pd || 0).reduce((a, b) => a + b, 0);
+  $('#stats').innerHTML = `<div class="card"><b>${total}</b><small>sparks done</small></div><div class="card"><b>${streak()}</b><small>day streak</small></div><div class="card"><b>${wk}</b><small>phone-down min this week</small></div>`;
+  $('#mdays').innerHTML = [...Array(14)].map((_, i) => {
+    const k = addDays(dkey(), i - 13), m = S.days[k]?.mood;
+    const h = m === null || m === undefined ? 6 : 12 + m * 12, c = m === null || m === undefined ? '' : `background:rgba(242,196,109,${.25 + m * .18})`;
+    return `<div><i style="height:${h}px;${c}"></i>${new Date(k + 'T12:00').toLocaleDateString(undefined, {weekday:'narrow'})}</div>`;
+  }).join('');
+  $('#mdays').style.alignItems = 'flex-end';
+  const notes = ks.filter(k => S.days[k].note).reverse();
+  $('#notes').innerHTML = notes.length ? notes.map(k => `<div class="card"><small>${new Date(k + 'T12:00').toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'})}</small><div>${esc(S.days[k].note)}</div></div>`).join('')
+    : '<div class="card mute">Evening notes show up here. They stay on this phone.</div>';
+}
+
+/* ---------- settings ---------- */
+function renderSet(){
+  $('#nameIn').value = S.name;
+  $('#valsSet').innerHTML = Object.entries(VALUES).map(([k, v]) => `<button data-v="${k}" class="${S.values.includes(k) ? 'on' : ''}">${v}</button>`).join('');
+  $('#windIn').value = S.wind || '21:00';
+  $('#verNow').textContent = 'Poipose ' + (window.Android ? Android.version() : APP_VERSION);
+}
+$('#reroll').onclick = () => { $('#nameIn').value = pick(SPECIES[S.species].names.filter(n => n !== $('#nameIn').value)); };
+$('#nameSave').onclick = () => { const v = $('#nameIn').value.trim(); if (!v) return; S.name = v; save(); curSay = ''; toast(`Hi, I'm ${v}!`); };
+$('#valsSet').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v, i = S.values.indexOf(v);
+  if (i >= 0){ if (S.values.length > 1) S.values.splice(i, 1); } else { if (S.values.length >= 3) S.values.shift(); S.values.push(v); }
+  save(); renderSet();
+};
+$('#windIn').onchange = e => { S.wind = e.target.value || '21:00'; save(); };
+$('#exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(S)], {type:'application/json'}), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `poipose-backup-${dkey()}.json`; a.click();
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  try { const d = JSON.parse(await e.target.files[0].text()); if (!d.species || !d.days) throw 0; S = d; save(); toast('Backup restored'); route('today'); }
+  catch { toast("That file didn't work"); }
+};
+$('#resetBtn').onclick = () => {
+  const o = overlay(`<div class="sheet glass"><h3>Start over?</h3><div class="mute" style="margin-bottom:14px">This erases your pal, sparks and notes on this phone. It can't be undone.</div><div class="row"><button class="grow" id="rx">Keep everything</button><button class="grow" id="ry" style="color:var(--bad)">Erase</button></div></div>`);
+  o.querySelector('#rx').onclick = () => o.remove();
+  o.querySelector('#ry').onclick = () => { localStorage.removeItem(KEY); location.reload(); };
+};
+
+/* ---------- onboarding ---------- */
+function onboard(){
+  document.body.classList.add('onb');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('act'));
+  const draft = {species:'porpoise', values:[], wind:'21:00'};
+  const el = $('#onb'); el.hidden = false;
+  const dots = n => `<div class="dots">${[0, 1, 2, 3].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
+  const steps = [
+    () => `<div class="onbp"><div class="pal" style="position:relative;left:auto;bottom:auto;transform:none;width:200px;height:200px;margin:0 auto">${palSVG('porpoise', 0, 'happy')}</div>
+      <p class="brand">Poipose</p><p class="tag">Do it on poipose.</p>
+      <div class="mute" style="font-size:15px">A sea pal that grows when you get out of the funk: put the phone down, be present, and find small sparks of meaning.</div>
+      <div class="card mute" style="font-size:13px">Poipose is not therapy or medical care. Everything you write stays on this phone.</div>
+      <button class="primary wide" data-next>Let's go</button>${dots(0)}</div>`,
+    () => `<div class="onbp"><h1 style="margin:0">Pick your pal</h1><div class="mute">You can't go wrong. Each one has its own way of cheering you on.</div>
+      <div class="palpick">${Object.entries(SPECIES).map(([k, s]) => `<button data-sp="${k}" class="${draft.species === k ? 'on' : ''}">${palSVG(k, 0, 'happy')}<b>${s.name}</b><small>${s.blurb}</small></button>`).join('')}</div>
+      <button class="primary wide" data-next>Choose ${SPECIES[draft.species].name.toLowerCase()}</button>${dots(1)}</div>`,
+    () => `<div class="onbp"><h1 style="margin:0">What matters most?</h1><div class="mute">Pick 3. Your daily sparks lean toward these.</div>
+      <div class="vals">${Object.entries(VALUES).map(([k, v]) => `<button data-v="${k}" class="${draft.values.includes(k) ? 'on' : ''}">${v}</button>`).join('')}</div>
+      <button class="primary wide" data-next ${draft.values.length === 3 ? '' : 'disabled'}>${draft.values.length === 3 ? 'Next' : `Pick ${3 - draft.values.length} more`}</button>${dots(2)}</div>`,
+    () => `<div class="onbp"><h1 style="margin:0">When do you wind down?</h1><div class="mute">An hour before this, a short "what went well" note shows up. One line is plenty.</div>
+      <input type="time" id="oWind" value="${draft.wind}" style="font-size:20px;padding:14px">
+      <div class="pal egg" style="position:relative;left:auto;bottom:auto;transform:none;width:160px;height:160px;margin:6px auto">${eggSVG(draft.species, false)}</div>
+      <div class="mute" style="text-align:center">Your egg hatches when you finish your first spark.</div>
+      <button class="primary wide" data-next>Get my egg</button>${dots(3)}</div>`
+  ];
+  let i = 0;
+  const show = () => { el.innerHTML = steps[i](); };
+  el.onclick = e => {
+    const sp = e.target.closest('[data-sp]'), v = e.target.closest('[data-v]'), nx = e.target.closest('[data-next]');
+    if (sp){ draft.species = sp.dataset.sp; show(); return; }
+    if (v){ const k = v.dataset.v, j = draft.values.indexOf(k); if (j >= 0) draft.values.splice(j, 1); else if (draft.values.length < 3) draft.values.push(k); show(); return; }
+    if (nx){
+      if (i === 3){ draft.wind = $('#oWind').value || '21:00'; finish(); return; }
+      i++; show();
+    }
+  };
+  function finish(){
+    S = {v:1, species:draft.species, name:pick(SPECIES[draft.species].names), values:draft.values, wind:draft.wind, xp:0, hatched:false, days:{}, custom:[], repeat:[], created:Date.now()};
+    save(); el.hidden = true; el.innerHTML = ''; document.body.classList.remove('onb'); curSay = ''; route('today');
+  }
+  show();
+}
+
+/* ---------- routing ---------- */
+function route(p){
+  document.querySelectorAll('.page').forEach(x => x.classList.toggle('act', x.id === 'p-' + p));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
+  ({today:renderToday, lib:renderLib, journey:renderJourney, set:renderSet})[p]();
+  window.scrollTo(0, 0);
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) route(b.dataset.p); };
+let tt; function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
+
+/* ---------- updates ----------
+   Android app: checks the latest GitHub release (at most every 6 hours) and offers a one-tap update.
+   Web app: the service worker fetches the newest version; "Update" reloads into it. */
+const verParts = v => String(v).replace(/^v/, '').split('.').map(n => parseInt(n) || 0);
+const newer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let updAsset = null, swWaiting = null;
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem('poipose.' + k)) ?? d; } catch { return d; } };
+const lsSet = (k, v) => localStorage.setItem('poipose.' + k, JSON.stringify(v));
+function showUpd(txt){ $('#updTxt').textContent = txt; $('#updCard').hidden = false; $('#verMsg').textContent = txt + ' is ready.'; $('#verCheck').textContent = 'Update'; $('#verCheck').className = 'primary'; }
+async function checkUpdate(force){
+  if (window.Android){
+    const mine = Android.version();
+    if (!force && Date.now() - lsGet('updChecked', 0) < 6 * 36e5 && !lsGet('updTag', '')) return;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {cache:'no-store'}); if (!r.ok) throw 0;
+      const rel = await r.json(), a = (rel.assets || []).find(x => /\.apk$/i.test(x.name));
+      lsSet('updChecked', Date.now());
+      if (a && newer(rel.tag_name, mine)){ updAsset = a.browser_download_url; lsSet('updTag', rel.tag_name); showUpd('Version ' + rel.tag_name.replace(/^v/, '')); }
+      else { lsSet('updTag', ''); $('#updCard').hidden = true; $('#verMsg').textContent = 'You have the latest version.'; if (force) toast('You have the latest version'); }
+    } catch { if (force) toast("Couldn't reach GitHub"); }
+    return;
+  }
+  if (!navigator.serviceWorker) { if (force) location.reload(); return; }
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) { if (force) location.reload(); return; }
+  try { await reg.update(); } catch {}
+  if (reg.waiting) { swWaiting = reg.waiting; showUpd('A new version'); }
+  else if (force) setTimeout(() => { if (!swWaiting) toast('You have the latest version'); }, 1500);
+}
+function startUpdate(){
+  if (updAsset && window.Android){ Android.update(updAsset); [$('#updGo'), $('#verCheck')].forEach(b => { b.disabled = true; b.textContent = 'Downloading...'; }); toast('Downloading update'); return; }
+  if (swWaiting){ swWaiting.postMessage('skip'); return; }
+  checkUpdate(true);
+}
+function updateFailed(){ [$('#updGo'), $('#verCheck')].forEach(b => { b.disabled = false; b.textContent = 'Update'; }); toast('Download failed, try again'); }
+$('#updGo').onclick = startUpdate;
+$('#verCheck').onclick = () => (updAsset || swWaiting) ? startUpdate() : checkUpdate(true);
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller){ swWaiting = w; showUpd('A new version'); } });
+    if (reg.waiting && navigator.serviceWorker.controller){ swWaiting = reg.waiting; showUpd('A new version'); }
+    reg.addEventListener('updatefound', () => watch(reg.installing));
+  });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading){ reloading = true; location.reload(); } });
+}
+if (/Android/i.test(navigator.userAgent) && location.protocol !== 'file:') $('#apkBox').hidden = false;
+
+/* ---------- start ---------- */
+bubbles($('#bubbles'), 7);
+$('#stars').innerHTML = Array.from({length:22}, () => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${-Math.random() * 3}s"></i>`).join('');
+if (!S || !S.species) onboard();
+else {
+  route('today');
+  if (S.pdStart) runPD(S.pdGoal || 0);  // a phone-down session survives the app being closed
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.species && !document.body.classList.contains('onb') && $('#p-today').classList.contains('act')) renderToday(); });
+setTimeout(() => checkUpdate(false), 2500);
+setInterval(() => { if (!document.hidden && S && S.species && $('#p-today').classList.contains('act') && !$('#layer').children.length) renderToday(); }, 60000);
+</script>
+</body>
+</html>
