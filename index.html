@@ -349,7 +349,7 @@ body.wide .overlay .pal{width:230px;height:230px}
 
 <script>
 'use strict';
-const APP_VERSION = '0.2';
+const APP_VERSION = '0.2.1';
 const REPO = 'whiteli9htnin/poipose-releases';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -438,13 +438,14 @@ function mouth(x, y, mood){
 }
 const blush = (x1, x2, y) => `<ellipse cx="${x1}" cy="${y}" rx="7" ry="4" fill="#ff8f9c" opacity=".45"/><ellipse cx="${x2}" cy="${y}" rx="7" ry="4" fill="#ff8f9c" opacity=".45"/>`;
 function palBody(sp, mood){
+  // low rounded back fin and flat, sideways tail flukes: an upright tail or a tall pointed fin reads as a shark
   if (sp === 'porpoise') return `
-    <path d="M146 120 q18 -2 26 -14 q6 -6 12 -2 q-2 10 -12 16 q12 2 16 12 q-6 4 -14 0 q-12 -6 -28 0z" fill="#6d8499"/>
-    <path d="M92 86 q8 -18 26 -20 q-4 10 0 26z" fill="#6d8499"/>
-    <ellipse cx="96" cy="124" rx="62" ry="44" fill="#7d93a8"/>
-    <ellipse cx="88" cy="140" rx="46" ry="22" fill="#c9d6e0"/>
-    <path d="M78 152 q-14 12 -12 24 q12 -6 22 -18z" fill="#6d8499"/>
-    ${eyes(66, 98, 116, mood)}${blush(56, 110, 132)}${mouth(80, 132, mood)}`;
+    <path d="M0 9 C-9 5 -25 5 -31 -6 C-33 -11 -27 -13 -21 -12 C-12 -11 -5 -8 0 -2 C5 -8 12 -11 21 -12 C27 -13 33 -11 31 -6 C25 5 9 5 0 9z" transform="translate(173 70) rotate(24) scale(1.05)" fill="#50667c"/>
+    <path d="M104 82 C112 71 120 67 125 70 C130 73 131 82 138 93z" fill="#50667c"/>
+    <path d="M32 126 C32 95 60 77 94 78 C122 79 138 94 150 91 C159 88 163 80 166 71 L177 76 C178 100 166 124 148 140 C130 157 108 167 84 167 C52 167 32 151 32 126z" fill="#5f778e"/>
+    <path d="M33 134 C31 112 46 100 62 102 C70 103 73 107 76 107 C80 107 84 102 94 103 C112 105 116 124 132 131 C140 134 147 133 155 132 C137 155 110 167 84 167 C54 167 35 153 33 134z" fill="#dfe8ee"/>
+    <path d="M98 146 C110 146 122 156 124 168 C125 176 117 178 110 173 C101 167 94 158 92 150z" fill="#50667c"/>
+    ${eyes(59, 93, 117, mood)}${blush(47, 105, 132)}${mouth(76, 130, mood)}`;
   if (sp === 'otter') return `
     <ellipse cx="100" cy="132" rx="56" ry="48" fill="#8a6a52"/>
     <circle cx="62" cy="86" r="11" fill="#7a5b45"/><circle cx="138" cy="86" r="11" fill="#7a5b45"/>
@@ -468,7 +469,7 @@ function palBody(sp, mood){
     ${eyes(84, 116, 116, mood)}${blush(70, 130, 132)}${mouth(100, 132, mood)}`;
 }
 function eggSVG(sp, cracked){
-  const tint = {porpoise:'#7d93a8', otter:'#8a6a52', turtle:'#5f8a5a', octopus:'#c77a9a'}[sp];
+  const tint = {porpoise:'#5f778e', otter:'#8a6a52', turtle:'#5f8a5a', octopus:'#c77a9a'}[sp];
   return `<svg viewBox="0 0 200 200"><g class="bob"><ellipse cx="100" cy="178" rx="40" ry="6" fill="#000" opacity=".25"/>
     <path d="M100 52 C136 52 152 108 150 132 C148 160 128 176 100 176 C72 176 52 160 50 132 C48 108 64 52 100 52z" fill="#eef1f4"/>
     <circle cx="82" cy="96" r="9" fill="${tint}" opacity=".7"/><circle cx="118" cy="122" r="12" fill="${tint}" opacity=".6"/><circle cx="88" cy="146" r="7" fill="${tint}" opacity=".6"/>
@@ -478,11 +479,12 @@ function eggSVG(sp, cracked){
 function palSVG(sp, xp, mood){
   const st = stageOf(xp)[0], i = STAGES.findIndex(s => s[0] === st);
   const sc = [.7, .82, .92, 1, 1][i];
+  const sx = sp === 'porpoise' ? ' transform="translate(-9 0)"' : '';  // the porpoise's belly sits left of centre
   const extra = [
     '', '',
-    `<path d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d" opacity=".9"/>`,
-    `<path d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d" opacity=".9"/><path d="M100 30 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#f2c46d"/>`,
-    `<circle cx="100" cy="120" r="84" fill="none" stroke="#f2c46d" stroke-width="2" opacity=".5"/><path d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d"/><path d="M100 26 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1z" fill="#f2c46d"/>`
+    `<path${sx} d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d" opacity=".9"/>`,
+    `<path${sx} d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d" opacity=".9"/><path d="M100 30 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1z" fill="#f2c46d"/>`,
+    `<circle cx="100" cy="120" r="84" fill="none" stroke="#f2c46d" stroke-width="2" opacity=".5"/><path${sx} d="M64 150 q36 18 72 0 l-4 10 q-32 14 -64 0z" fill="#f2c46d"/><path d="M100 26 l5 11 12 1 -9 8 3 12 -11 -7 -11 7 3 -12 -9 -8 12 -1z" fill="#f2c46d"/>`
   ][i];
   return `<svg viewBox="0 0 200 200"><ellipse cx="100" cy="182" rx="${50 * sc}" ry="6" fill="#000" opacity=".22"/><g class="bob"><g transform="translate(${100 - 100 * sc} ${185 - 185 * sc}) scale(${sc})">${palBody(sp, mood)}${extra}</g></g></svg>`;
 }
