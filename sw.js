@@ -1,6 +1,6 @@
 // Poipose service worker: works offline, and picks up new versions from the web.
 // The version line is bumped by release.sh so phones notice a new release.
-const VERSION = 'poipose-0.1';
+const VERSION = 'poipose-0.2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))));
 self.addEventListener('activate', e => e.waitUntil(

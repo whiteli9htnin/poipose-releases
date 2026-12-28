@@ -126,6 +126,20 @@ body.onb .tabs{display:none}
 .burst svg{position:absolute;width:16px;height:16px;color:var(--acc);left:-8px;top:-8px;animation:fly .8s var(--ease) forwards}
 @keyframes fly{from{transform:translate(0,0) scale(.4) rotate(0);opacity:1}to{transform:translate(var(--x),var(--y)) scale(1) rotate(160deg);opacity:0}}
 
+/* decluttering challenge */
+.dc{margin-top:10px}
+.dcbar{display:flex;gap:4px;margin:0 2px 10px}
+.dcbar i{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.1)}
+.dcbar i.on{background:var(--acc)}
+.dcbar i.now{background:rgba(242,196,109,.4)}
+.dclist{max-height:46vh;overflow-y:auto;margin:12px 0;scrollbar-width:none}
+.dclist div{display:flex;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14.5px;color:var(--mute)}
+.dclist div:last-child{border-bottom:none}
+.dclist span{width:20px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.dclist span svg{width:18px;height:18px;color:var(--acc)}
+.dclist .now{color:var(--text)}
+.dclist .now span{color:var(--acc);font-weight:600}
+
 /* phone down */
 .pdbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px;border-radius:22px;margin-top:10px}
 .pdbtn .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(242,196,109,.14);color:var(--acc);flex:none}
@@ -181,6 +195,36 @@ body.onb .tabs{display:none}
 .help{border-color:rgba(242,196,109,.35);background:rgba(242,196,109,.07)}
 .help a{color:var(--acc2)}
 a{color:var(--acc2)}
+/* ---------- foldables and tablets ----------
+   Unfolded (wide) screens get two panes, split down the middle where the fold is:
+   your pal and today on the left, Sparks / Journey / Settings on the right.
+   Book posture (half-open, hinge down the middle) lines the panes up with the hinge exactly.
+   Tabletop (half-open, hinge across) keeps the pal on the top half and everything else on the bottom. */
+body.wide:not(.onb){max-width:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;height:100vh;height:100dvh;overflow:hidden}
+body.wide:not(.onb) .page{grid-row:1;height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:calc(env(safe-area-inset-top) + 8px) 28px 0;width:100%;max-width:620px;justify-self:center}
+body.wide:not(.onb) .page::-webkit-scrollbar{display:none}
+body.wide:not(.onb) #p-today{grid-column:1;display:block;padding-bottom:28px;animation:none}
+body.wide:not(.onb) .page:not(#p-today){grid-column:2;padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
+body.wide:not(.onb) #p-today .scene{height:min(420px,46vh)}
+body.wide:not(.onb) #p-today .pal{width:230px;height:230px}
+body.wide:not(.onb)::after{content:"";position:fixed;left:50%;top:12%;bottom:12%;width:1px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.08),transparent);pointer-events:none}
+body.wide .tabs{left:75%;width:min(360px,calc(50% - 40px))}
+body.wide .tabs button[data-p=today]{display:none}
+body.wide .toast{left:75%}
+body.wide .overlay .pal{width:230px;height:230px}
+@media (horizontal-viewport-segments:2){
+  body.wide:not(.onb){grid-template-columns:env(viewport-segment-width 0 0) 1fr;column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0))}
+  body.wide:not(.onb)::after{display:none}
+  body.wide .tabs{left:calc(env(viewport-segment-left 1 0) + env(viewport-segment-width 1 0) / 2)}
+  body.wide .toast{left:calc(env(viewport-segment-left 1 0) + env(viewport-segment-width 1 0) / 2)}
+}
+@media (vertical-viewport-segments:2){
+  body.tabletop:not(.onb){max-width:none;padding-left:24px;padding-right:24px}
+  body.tabletop #p-today .top,body.tabletop #p-today #updCard{display:none}
+  body.tabletop #p-today .scene{position:sticky;top:0;z-index:4;margin:0 -24px;border-radius:0 0 28px 28px;height:calc(env(viewport-segment-bottom 0 0) - env(safe-area-inset-top) - 8px)}
+  body.tabletop #p-today .namebar{margin-top:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0) + 14px)}
+  body.tabletop .page:not(#p-today){padding-top:calc(env(viewport-segment-top 0 1) - env(safe-area-inset-top) - 8px)}
+}
 </style>
 </head>
 <body>
@@ -209,6 +253,8 @@ a{color:var(--acc2)}
   <h2 class="row" style="justify-content:space-between"><span id="sparksH">Today's sparks</span><button class="link" id="lowBtn"></button></h2>
   <div class="sparks" id="sparks"></div>
 
+  <div id="dcBox"></div>
+
   <button class="pdbtn glass" id="pdOpen"><span class="ic"><svg class="i"><use href="#i-wave"/></svg></span><span class="grow"><b>Phone down</b><div class="mute" id="pdTxt">Put the phone away. Your pal goes for a swim.</div></span><svg class="i" style="color:var(--mute)"><use href="#i-chev"/></svg></button>
 
   <div class="card" id="noteCard" style="margin-top:10px" hidden>
@@ -222,6 +268,7 @@ a{color:var(--acc2)}
 <section class="page" id="p-lib">
   <h1>Sparks</h1>
   <div class="mute" style="margin:-6px 2px 12px">Tap + to add one to today. Tap the repeat icon to get it every day.</div>
+  <button class="pdbtn glass" id="dcOpen" style="margin:0 0 14px"><span class="ic"><svg class="i"><use href="#i-box"/></svg></span><span class="grow"><b>Decluttering challenge</b><div class="mute" id="dcTxt"></div></span><svg class="i" style="color:var(--mute)"><use href="#i-chev"/></svg></button>
   <div class="chips" id="cats"></div>
   <div class="lib" id="lib"></div>
   <h2>Make your own</h2>
@@ -269,7 +316,8 @@ a{color:var(--acc2)}
   <h2>App</h2>
   <div class="card row"><div class="grow"><b id="verNow"></b><div class="mute" id="verMsg">Updates come from GitHub automatically.</div></div><button id="verCheck">Check now</button></div>
   <div class="card" id="apkBox" style="margin-top:8px" hidden><b>Android app</b><div class="mute" style="margin:4px 0 8px">Install the app for a full-screen pal that updates itself.</div><a href="https://github.com/whiteli9htnin/poipose-releases/releases/latest">Download the latest Poipose APK</a></div>
-  <div style="margin:18px 4px"><button class="link" id="resetBtn">Start over (erases everything)</button></div>
+  <div style="margin:18px 4px"><a class="link" href="https://whiteli9htnin.github.io/poipose-releases/privacy.html">Privacy policy</a></div>
+  <div style="margin:0 4px 18px"><button class="link" id="resetBtn">Start over (erases everything)</button></div>
 </section>
 
 <nav class="tabs glass" id="tabs">
@@ -292,6 +340,7 @@ a{color:var(--acc2)}
   <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M12 3v6M9 6l3 3 3-3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 9h16v11H4zM3 5h18v4H3zM10 13h4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/><circle cx="15" cy="9" r=".8"/><circle cx="9" cy="15" r=".8"/></symbol>
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 1.5 2 2.5 2C11 8 11.5 5.5 12 3z"/></symbol>
@@ -300,7 +349,7 @@ a{color:var(--acc2)}
 
 <script>
 'use strict';
-const APP_VERSION = '0.1';
+const APP_VERSION = '0.2';
 const REPO = 'whiteli9htnin/poipose-releases';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -321,6 +370,24 @@ const SPARKS = [
  ['Clear one surface','tidy','calm',1],['Make the bed','tidy','calm,health',1],['5-minute reset of one room','tidy','calm,family',1],['Take out one bag of things to donate','tidy','calm,faith',0],['Clean out your bag or car','tidy','calm',0],['Water the plants','tidy','calm,health',1],['Open the windows for fresh air','tidy','health,calm',1],['Put away 10 things','tidy','calm',1],['Light a candle and tidy up','tidy','calm',1],
  ['Take one small step toward a big goal','brave','growth,work',0],['Do the thing you have been putting off for 10 minutes','brave','growth,work',0],['Say yes to something new','brave','adventure,growth',0],['Ask for help with something','brave','growth,friendship',0],['Send the message you have been avoiding','brave','growth',0],['Sign up for a class or group','brave','growth,adventure,friendship',0],['Go somewhere alone and enjoy it','brave','adventure,growth',0],['Share something you made','brave','creativity,growth',0],['Set one boundary kindly','brave','growth,calm',0],['Write down a dream and one first step','brave','growth,adventure',1],['Volunteer or give some time','brave','faith,friendship',0],['Try a food you have never had','brave','adventure',1]
 ].map((s, i) => ({id:'b' + i, t:s[0], c:s[1], v:s[2].split(','), e:!!s[3]}));
+
+// The decluttering challenge: [today's job, the tiny version for low-energy days]. Easy wins first, sentimental things near the end.
+const DECLUTTER = [
+ ['Clear one surface, like a counter or nightstand','Put away 3 things from it'],
+ ['Fill one bag with trash and recycling','Toss 5 things you walk past'],
+ ['Empty one junk drawer and keep only what you use','Take 5 things out of it'],
+ ['Clear out expired food from the fridge','Check one shelf'],
+ ['Sort your bathroom cabinet and toss what is old','Toss 2 empty or old bottles'],
+ ['Pick 5 pieces of clothing to donate','Pick just one'],
+ ['Drop off or bag up your donations','Put the bag by the door'],
+ ['Pair up your shoes and let go of what hurts to wear','Pair up the ones by the door'],
+ ['Go through one stack of paper or mail','Sort the top 5 pieces'],
+ ['Match food containers with lids and recycle the rest','Match 5 of them'],
+ ['Clear the floor of one room','Pick up 5 things'],
+ ['Delete 50 photos or 5 apps from your phone','Delete 10 photos'],
+ ['Choose 3 keepsakes to display and box up the others','Pick one keepsake to put out'],
+ ['Walk through your home and give 10 things a proper place','Give 3 things a place']
+];
 
 const SPECIES = {
   porpoise:{name:'Porpoise', blurb:'Warm, steady, a little goofy', names:['Pip','Marlo','Nori','Skipper','Misty','Tide','Pebble','Finn','Juniper','Sully','Echo','Bramble'],
@@ -453,14 +520,15 @@ function addXP(n){
   const after = stageOf(S.xp)[0];
   if (S.hatched && after !== before) setTimeout(() => { say(`${S.name} grew into a ${after}!`); hop(); }, 900);
 }
+const wasActive = d => !!d.dc || d.sparks.some(s => s.done);  // a spark or a challenge day keeps the streak
 function streak(){
-  const active = k => (S.days[k]?.sparks || []).some(s => s.done);
+  const active = k => !!S.days[k] && wasActive(S.days[k]);
   let k = dkey(), n = 0;
   if (!active(k)) k = addDays(k, -1);
   while (active(k)) { n++; k = addDays(k, -1); }
   return n;
 }
-function lastActive(){ return Object.keys(S.days).filter(k => S.days[k].sparks.some(s => s.done)).sort().pop(); }
+function lastActive(){ return Object.keys(S.days).filter(k => wasActive(S.days[k])).sort().pop(); }
 function isSleepy(){ const la = lastActive(), t = dkey(); if (!la || la === t) return false; return la < addDays(t, -1) && !ensureToday().sparks.some(s => s.done); }
 
 /* ---------- rendering ---------- */
@@ -503,6 +571,7 @@ function renderToday(){
     const sp = sparkById(s.id); if (!sp) return '';
     return `<div class="spark ${s.done ? 'done' : ''}" data-i="${i}"><button class="chk" aria-label="Done">${icon('check')}</button><div class="tx"><b>${esc(sp.t)}</b><small>${CATS[sp.c]}${sp.v.filter(v => S.values.includes(v)).map(v => ' · ' + VALUES[v]).join('')}</small></div>${s.done ? '' : `<button class="iconbtn swap" aria-label="Swap for another">${icon('swap')}</button>`}</div>`;
   }).join('');
+  renderDC();
   $('#pdTxt').textContent = d.pd ? `${d.pd} minutes phone-down today. Go again?` : 'Put the phone away. Your pal goes for a swim.';
   const [wh, wm] = (S.wind || '21:00').split(':').map(Number), now = new Date();
   const late = now.getHours() * 60 + now.getMinutes() >= wh * 60 + wm - 60;
@@ -543,6 +612,67 @@ $('#sparks').onclick = e => {
   if (all){ addXP(10); highFive(); } else { say(line('done')); hop(); }
   renderToday();
 };
+/* ---------- decluttering challenge ----------
+   One job a day. Day 1 is open right away, and each next day opens the day after you finish one,
+   so a missed day never puts you behind. S.dc.done holds the date each day was finished. */
+function dcState(){
+  const c = S.dc = S.dc || {done:[], hidden:false};
+  const last = c.done[c.done.length - 1], today = !!last && last >= dkey();
+  // i = the day to show: the one finished today, or the next one to do
+  return {c, today, over:c.done.length >= DECLUTTER.length, i:today ? c.done.length - 1 : c.done.length};
+}
+function renderDC(){
+  const {c, today, over, i} = dcState();
+  if (c.hidden || (over && !today)){ $('#dcBox').innerHTML = ''; return; }
+  const n = DECLUTTER.length, [job, tiny] = DECLUTTER[i], easy = ensureToday().easy;
+  const sub = over ? 'Challenge finished!' : today ? `Day ${i + 2} opens tomorrow` : easy ? 'Tiny version for today' : `Low on energy? ${tiny}.`;
+  $('#dcBox').innerHTML = `<h2 class="row" style="justify-content:space-between"><span>Declutter: day ${i + 1} of ${n}</span><button class="link" id="dcAll">See all days</button></h2>
+    <div class="dcbar">${DECLUTTER.map((_, j) => `<i class="${j < c.done.length ? 'on' : j === i ? 'now' : ''}"></i>`).join('')}</div>
+    <div class="spark ${today ? 'done' : ''}"><button class="chk" id="dcChk" aria-label="Done">${icon('check')}</button><div class="tx"><b>${easy && !today ? tiny : job}</b><small>${sub}</small></div></div>`;
+}
+$('#dcBox').onclick = e => {
+  if (e.target.closest('#dcAll')){ showDC(); return; }
+  const chk = e.target.closest('#dcChk'); if (!chk) return;
+  const {c, today} = dcState(), d = ensureToday(), n = DECLUTTER.length;
+  if (today){
+    const xp = c.done.length === n ? 60 : 10;
+    c.done.pop(); d.dc = 0; S.xp = Math.max(0, S.xp - xp); d.xp = Math.max(0, d.xp - xp); save(); renderToday(); return;
+  }
+  c.done.push(dkey()); d.dc = c.done.length; save();
+  burst(chk);
+  const over = c.done.length === n;
+  addXP(over ? 60 : 10);
+  if (!S.hatched){ hatch(); return; }
+  if (over) dcFinish(); else { say(line('done')); hop(); }
+  renderToday();
+};
+function dcFinish(){
+  const o = overlay(`<div class="pal hop" style="width:220px;height:220px">${palSVG(S.species, S.xp, 'happy')}</div><h1 style="margin:10px 0 4px">${DECLUTTER.length} days, lighter home</h1><div class="mute" style="font-size:15px">You finished the decluttering challenge. +50 bonus XP</div><button class="primary wide" style="max-width:300px;margin-top:22px">High five</button>`);
+  burst(o.querySelector('.pal'));
+  o.querySelector('button').onclick = () => o.remove();
+}
+function showDC(){
+  const {c, today, over, i} = dcState();
+  const o = overlay(`<div class="sheet glass"><h3>Decluttering challenge</h3>
+    <div class="mute">One small job a day for ${DECLUTTER.length} days. Miss a day and it waits for you.</div>
+    <div class="dclist">${DECLUTTER.map(([job], j) => `<div class="${j === i && !today ? 'now' : ''}"><span>${j < c.done.length ? icon('check') : j + 1}</span>${job}</div>`).join('')}</div>
+    <button class="primary wide" data-a="${over && !today ? 'again' : c.hidden ? 'show' : 'close'}">${over && !today ? 'Go again' : c.hidden ? 'Put it on Today' : 'Okay'}</button>
+    ${c.hidden || (over && !today) ? '<div style="text-align:center;margin-top:10px"><button class="link" data-a="close">Not now</button></div>' : '<div style="text-align:center;margin-top:10px"><button class="link" data-a="hide">Hide it from Today</button></div>'}</div>`);
+  const now = o.querySelector('.now'); if (now) now.parentNode.scrollTop = now.offsetTop - now.parentNode.offsetTop - 60;
+  o.onclick = e => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'again') S.dc = {done:[], hidden:false};
+    if (a === 'show') c.hidden = false;
+    if (a === 'hide'){ c.hidden = true; toast('Hidden. Find it on the Sparks page.'); }
+    save(); o.remove(); renderDC(); dcEntry();
+    if (a === 'again' || a === 'show') route('today');
+  };
+}
+function dcEntry(){
+  const {c, today, over, i} = dcState();
+  $('#dcTxt').textContent = over ? 'Finished. Nice work.' : today ? `Day ${i + 1} of ${DECLUTTER.length} done` : c.done.length ? `Day ${i + 1} of ${DECLUTTER.length} is ready` : `${DECLUTTER.length} days, one small job a day`;
+}
+$('#dcOpen').onclick = showDC;
 $('#pal').onclick = () => { if (S.hatched) { hop(); say(line(pick(['hi', 'done']))); } };
 $('#noteSave').onclick = () => {
   const v = $('#noteIn').value.trim(); if (!v) return;
@@ -645,6 +775,7 @@ function bubbles(el, n){ el.innerHTML = Array.from({length:n}, () => `<i style="
 /* ---------- library ---------- */
 let libCat = 'present';
 function renderLib(){
+  dcEntry();
   $('#cats').innerHTML = Object.entries(CATS).map(([k, v]) => `<button class="chip ${k === libCat ? 'on' : ''}" data-c="${k}">${v}</button>`).join('') + `<button class="chip ${libCat === 'mine' ? 'on' : ''}" data-c="mine">Mine</button>`;
   const today = ensureToday().sparks.map(s => s.id);
   const list = libCat === 'mine' ? (S.custom || []) : allSparks().filter(s => s.c === libCat);
@@ -693,6 +824,7 @@ function renderSet(){
   $('#valsSet').innerHTML = Object.entries(VALUES).map(([k, v]) => `<button data-v="${k}" class="${S.values.includes(k) ? 'on' : ''}">${v}</button>`).join('');
   $('#windIn').value = S.wind || '21:00';
   $('#verNow').textContent = 'Poipose ' + (window.Android ? Android.version() : APP_VERSION);
+  if (fromPlay()){ $('#verMsg').textContent = 'Updates come from Google Play.'; $('#verCheck').hidden = true; }
 }
 $('#reroll').onclick = () => { $('#nameIn').value = pick(SPECIES[S.species].names.filter(n => n !== $('#nameIn').value)); };
 $('#nameSave').onclick = () => { const v = $('#nameIn').value.trim(); if (!v) return; S.name = v; save(); curSay = ''; toast(`Hi, I'm ${v}!`); };
@@ -761,12 +893,47 @@ function onboard(){
 }
 
 /* ---------- routing ---------- */
+const RENDER = {today:() => renderToday(), lib:() => renderLib(), journey:() => renderJourney(), set:() => renderSet()};
+let rightPage = 'lib';  // what the right pane shows on a wide (unfolded) screen
+const isWide = () => document.body.classList.contains('wide');
 function route(p){
+  if (isWide()){
+    if (p !== 'today') rightPage = p;
+    document.querySelectorAll('.page').forEach(x => x.classList.toggle('act', x.id === 'p-today' || x.id === 'p-' + rightPage));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === rightPage));
+    renderToday(); if (rightPage !== 'today') RENDER[rightPage]();
+    const r = $('#p-' + rightPage); if (r && p !== 'today') r.scrollTop = 0;
+    return;
+  }
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('act', x.id === 'p-' + p));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
-  ({today:renderToday, lib:renderLib, journey:renderJourney, set:renderSet})[p]();
+  RENDER[p]();
   window.scrollTo(0, 0);
 }
+/* Foldables: switch between one pane and two as the phone opens, closes or changes posture. */
+const mqWide = matchMedia('(min-width: 720px)'), mqBook = matchMedia('(horizontal-viewport-segments: 2)'), mqTable = matchMedia('(vertical-viewport-segments: 2)');
+let booted = false;
+function layout(){
+  const table = mqTable.matches, wide = !table && (mqWide.matches || mqBook.matches);
+  const was = isWide(), cur = (document.querySelector('#tabs button.act') || {}).dataset?.p || 'today';
+  document.body.classList.toggle('tabletop', table);
+  document.body.classList.toggle('wide', wide);
+  if (!booted || was === wide || !S || !S.species || document.body.classList.contains('onb')) return;
+  // opening up keeps the page you were on (on the right); closing goes back to Today
+  route(wide ? (cur === 'today' ? rightPage : cur) : 'today');
+}
+[mqWide, mqBook, mqTable].forEach(m => m.addEventListener ? m.addEventListener('change', layout) : m.addListener(layout));
+addEventListener('resize', layout);
+layout();  // just sets the classes; the first route happens at start
+// With both panes on screen, a change in one shows up in the other right away.
+document.addEventListener('click', e => {
+  if (!isWide() || $('#layer').children.length) return;
+  const pg = e.target.closest('.page'); if (!pg) return;
+  setTimeout(() => {
+    if (pg.id === 'p-today'){ if (rightPage === 'lib' || rightPage === 'journey') RENDER[rightPage](); }
+    else if (!e.target.closest('input,select,textarea')) renderToday();
+  }, 0);
+}, true);  // capture: look at the tap before the handlers redraw (and detach) what was tapped
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) route(b.dataset.p); };
 let tt; function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2000); }
 
@@ -779,7 +946,9 @@ let updAsset = null, swWaiting = null;
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem('poipose.' + k)) ?? d; } catch { return d; } };
 const lsSet = (k, v) => localStorage.setItem('poipose.' + k, JSON.stringify(v));
 function showUpd(txt){ $('#updTxt').textContent = txt; $('#updCard').hidden = false; $('#verMsg').textContent = txt + ' is ready.'; $('#verCheck').textContent = 'Update'; $('#verCheck').className = 'primary'; }
+const fromPlay = () => !!(window.Android && Android.channel && Android.channel() === 'play');
 async function checkUpdate(force){
+  if (fromPlay()){ $('#verMsg').textContent = 'Updates come from Google Play.'; if (force) toast('Google Play keeps Poipose up to date'); return; }
   if (window.Android){
     const mine = Android.version();
     if (!force && Date.now() - lsGet('updChecked', 0) < 6 * 36e5 && !lsGet('updTag', '')) return;
@@ -821,6 +990,7 @@ if (/Android/i.test(navigator.userAgent) && location.protocol !== 'file:') $('#a
 /* ---------- start ---------- */
 bubbles($('#bubbles'), 7);
 $('#stars').innerHTML = Array.from({length:22}, () => `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${-Math.random() * 3}s"></i>`).join('');
+booted = true;
 if (!S || !S.species) onboard();
 else {
   route('today');
